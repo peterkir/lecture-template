@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>AI-Assisted Development — Setup & Documentation</title>
+  <title>lecture template</title>
 
   <!-- reveal.js core -->
   <link rel="stylesheet" href="vendor/reveal/dist/reset.css" />
@@ -216,6 +216,55 @@
     }
 
     /* ═══════════════════════════════════════════════════════
+       MERMAID DIAGRAMS
+       ═══════════════════════════════════════════════════════ */
+    .mermaid-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0 !important;
+    }
+    .mermaid-wrap .mermaid {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* Override mermaid SVG colours to match theme */
+    .mermaid svg {
+      background: transparent !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: none !important;
+    }
+    /* right panel: stack syntax + source vertically */
+    .panel.mermaid-info {
+      justify-content: flex-start;
+      gap: .4rem;
+    }
+    .panel.mermaid-info ul {
+      flex: 1;
+      overflow: hidden;
+    }
+    .mermaid-src {
+      font-size: .5rem;
+      line-height: 1.4;
+      font-family: monospace;
+      color: rgba(200,223,255,.62);
+      background: rgba(0,0,0,.38);
+      border-radius: 6px;
+      padding: .42rem .65rem;
+      overflow: auto;
+      white-space: pre;
+      text-align: left;
+      flex-shrink: 0;
+      max-height: 148px;
+    }
+
+    /* ═══════════════════════════════════════════════════════
        CODE BLOCK — language label + copy button
        ═══════════════════════════════════════════════════════ */
     .reveal pre {
@@ -275,6 +324,7 @@
 <!-- ════════════════════════════════════════════════════════
      reveal.js scripts
      ════════════════════════════════════════════════════════ -->
+<script src="vendor/mermaid/mermaid.min.js"></script>
 <script src="vendor/reveal/dist/reveal.js"></script>
 <script src="vendor/reveal/plugin/markdown/markdown.js"></script>
 <script src="vendor/reveal/plugin/highlight/highlight.js"></script>
@@ -285,6 +335,95 @@
   document.addEventListener('DOMContentLoaded', function () {
     const tpl = document.getElementById('slide-content');
     document.querySelector('.slides').appendChild(tpl.content.cloneNode(true));
+
+    // ── Resolve self-referencing URLs to the current page ──────────────────
+    (async function resolvePageUrl() {
+      // Strip hash, query and trailing index.html, ensure trailing slash
+      let url = location.href.replace(/[?#].*$/, '').replace(/\/index\.html$/, '/');
+      if (!url.endsWith('/')) url += '/';
+
+      // When served from localhost/127.x, discover the machine's LAN IP via WebRTC
+      if (/^(localhost|127\.\d+\.\d+\.\d+)$/.test(location.hostname)) {
+        const ip = await getLocalIP();
+        if (ip) url = url.replace(location.hostname, ip);
+      }
+
+      const encoded = encodeURIComponent(url);
+      // Strip protocol for display text
+      const display = url.replace(/^[^:]+:\/\//, '').replace(/\/$/, '');
+
+      document.querySelectorAll('img[data-qr-self]').forEach(img => {
+        const size = img.dataset.qrSize || '160x160';
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}&bgcolor=ffffff&color=06091a&qzone=1&data=${encoded}`;
+      });
+      document.querySelectorAll('a[data-href-self]').forEach(a => {
+        a.href = url;
+        a.textContent = display;
+      });
+    })();
+
+    // Discover local LAN IP via WebRTC ICE candidates (no STUN server needed)
+    function getLocalIP() {
+      return new Promise(resolve => {
+        try {
+          const pc = new RTCPeerConnection({ iceServers: [] });
+          const ips = [];
+          const done = () => {
+            pc.close();
+            // prefer private RFC-1918 addresses; skip loopback + link-local
+            const lan = ips.find(ip =>
+              /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(ip)
+            ) || ips.find(ip => !ip.startsWith('127.') && !ip.startsWith('169.254.'));
+            resolve(lan || null);
+          };
+          pc.createDataChannel('');
+          pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => resolve(null));
+          pc.onicecandidate = e => {
+            if (!e.candidate) { done(); return; } // gathering complete
+            const m = /(\d{1,3}(?:\.\d{1,3}){3})/.exec(e.candidate.candidate);
+            if (m && !ips.includes(m[1])) ips.push(m[1]);
+          };
+          setTimeout(done, 3000); // safety net
+        } catch (_) { resolve(null); }
+      });
+    }
+
+    // ── Mermaid init (before Reveal so diagrams render on first view) ──────
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'dark',
+      themeVariables: {
+        background:                   'transparent',
+        mainBkg:                      'rgba(8,14,36,0.72)',
+        primaryColor:                 '#1a2744',
+        primaryTextColor:             '#e8f4ff',
+        primaryBorderColor:           '#00d4ff',
+        secondaryColor:               '#0d1633',
+        tertiaryColor:                '#0d1633',
+        lineColor:                    '#00d4ff',
+        nodeBorder:                   '#00d4ff',
+        clusterBkg:                   'rgba(8,14,36,0.5)',
+        titleColor:                   '#00d4ff',
+        edgeLabelBackground:          'rgba(6,9,26,0.85)',
+        attributeBackgroundColorOdd:  'rgba(8,14,36,0.7)',
+        attributeBackgroundColorEven: 'rgba(0,212,255,0.08)',
+        fillType0: '#1a2744', fillType1: '#0d1633',
+        fillType2: '#1a2744', fillType3: '#0d1633',
+        actorBkg:         '#1a2744',
+        actorBorder:      '#00d4ff',
+        actorTextColor:   '#e8f4ff',
+        actorLineColor:   '#00d4ff',
+        signalColor:      '#00d4ff',
+        signalTextColor:  '#e8f4ff',
+        labelBoxBkgColor: 'rgba(8,14,36,0.72)',
+        labelBoxBorderColor: '#00d4ff',
+        labelTextColor:   '#e8f4ff',
+        loopTextColor:    '#e8f4ff',
+        activationBorderColor: '#7c3aed',
+        activationBkgColor: 'rgba(124,58,237,0.2)',
+        sequenceNumberColor: '#e8f4ff',
+      }
+    });
 
     Reveal.initialize({
       hash: true,
@@ -301,8 +440,24 @@
     });
 
     // Add language label + copy button to every <pre> after slides are ready
-    Reveal.on('ready', () => addCodeEnhancements());
-    Reveal.on('slidechanged', () => addCodeEnhancements());
+    Reveal.on('ready', (event) => {
+      addCodeEnhancements();
+      renderMermaid(event.currentSlide);
+    });
+    Reveal.on('slidechanged', (event) => {
+      addCodeEnhancements();
+      renderMermaid(event.currentSlide);
+    });
+
+    // Render mermaid only on the visible slide to avoid zero-size SVGs on hidden slides
+    function renderMermaid(slide) {
+      // Reset any previously failed/empty diagrams so they re-render
+      slide.querySelectorAll('.mermaid[data-processed]').forEach(el => {
+        if (!el.querySelector('svg')) el.removeAttribute('data-processed');
+      });
+      const nodes = Array.from(slide.querySelectorAll('.mermaid:not([data-processed])'));
+      if (nodes.length) mermaid.run({ nodes });
+    }
 
     function addCodeEnhancements() {
       document.querySelectorAll('.reveal pre').forEach(pre => {
@@ -345,26 +500,58 @@
   <section>
     <span class="kicker">author · date</span>
     <h1>
-      <span style="color:var(--cyan)">Title</span>
+      <span style="color:var(--cyan)">Lecture Title</span>
     </h1>
-    <p>subtitle</p>
+    <p>subtitle - or remove</p>
     <div style="
-      display:inline-block;
+      display:inline-flex;
+      gap:1.6rem;
+      align-items:stretch;
       margin-top:1.8rem;
-      background:var(--glass);
-      border:1px solid var(--border);
-      border-radius:10px;
-      padding:.6rem 1.1rem .55rem;
-      backdrop-filter:blur(10px);
-      text-align:left;
     ">
-      <span style="display:block;font-size:.52rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:.45rem;">Navigation</span>
-      <div style="font-size:.6rem;opacity:.55;display:flex;flex-direction:column;gap:.28rem;white-space:nowrap;">
-        <div><kbd>→</kbd> <kbd>←</kbd> &nbsp;main topics</div>
-        <div><kbd>↓</kbd> <kbd>↑</kbd> &nbsp;deep dives</div>
-        <div><kbd>F</kbd> &nbsp;fullscreen</div>
-        <div><kbd>O</kbd> &nbsp;overview</div>
-        <div><kbd>G</kbd> &nbsp;+ slide number [ horiz. / vert. ] &nbsp;go to slide</div>
+      <!-- navigation box -->
+      <div style="
+        background:var(--glass);
+        border:1px solid var(--border);
+        border-radius:10px;
+        padding:.6rem 1.1rem .55rem;
+        backdrop-filter:blur(10px);
+        text-align:left;
+        display:flex;
+        flex-direction:column;
+      ">
+        <span style="display:block;font-size:.52rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:.45rem;">Navigation</span>
+        <div style="font-size:.6rem;opacity:.55;display:flex;flex-direction:column;justify-content:space-evenly;flex:1;white-space:nowrap;">
+          <div><kbd>→</kbd> <kbd>←</kbd> &nbsp;main topics</div>
+          <div><kbd>↓</kbd> <kbd>↑</kbd> &nbsp;deep dives</div>
+          <div><kbd>F</kbd> &nbsp;fullscreen</div>
+          <div><kbd>O</kbd> &nbsp;overview</div>
+          <div><kbd>G</kbd> &nbsp;+ slide number [ horiz. / vert. ] &nbsp;go to slide</div>
+        </div>
+      </div>
+
+      <!-- QR code -->
+      <div style="
+        background:var(--glass);
+        border:1px solid var(--border);
+        border-radius:10px;
+        padding:.25rem .7rem .2rem;
+        backdrop-filter:blur(10px);
+        text-align:center;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+      ">
+        <span style="display:block;font-size:.52rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:.45rem;">Slides online</span>
+        <div style="background:#fff;border-radius:6px;padding:5px;line-height:0;display:inline-block;">
+          <img
+            data-qr-self data-qr-size="100x100"
+            src=""
+            alt="QR code — slides online"
+            width="100" height="100"
+            style="display:block;border-radius:3px;"
+          />
+        </div>
       </div>
     </div>
   </section>
@@ -578,14 +765,322 @@
     </div>
   </section>
 
-  <!-- ── SLIDE 6 — PICTURE ONLY ──────────────────────────── -->
+  <!-- ── SLIDE GROUP 6 — MERMAID DIAGRAMS (vertical deep-dive) ────────────── -->
+  <section>
+
+    <!-- overview -->
+    <section style="position:relative">
+      <h2>Mermaid Diagrams <span class="tag">deep dive ↓</span></h2>
+      <p style="font-size:.68rem;opacity:.7;margin-bottom:.5rem;">
+        <a href="https://mermaid.js.org" target="_blank" style="color:var(--cyan);text-decoration:none;">mermaid.js.org</a>
+        &nbsp;·&nbsp;
+        <a href="https://mermaid.js.org/intro/" target="_blank" style="color:var(--cyan);text-decoration:none;">Intro &amp; Live Editor</a>
+        &nbsp;·&nbsp;
+        <a href="https://mermaid.js.org/syntax/flowchart.html" target="_blank" style="color:var(--cyan);text-decoration:none;">Flowchart</a>
+        &nbsp;·&nbsp;
+        <a href="https://mermaid.js.org/syntax/sequenceDiagram.html" target="_blank" style="color:var(--cyan);text-decoration:none;">Sequence</a>
+        &nbsp;·&nbsp;
+        <a href="https://mermaid.js.org/syntax/classDiagram.html" target="_blank" style="color:var(--cyan);text-decoration:none;">Class</a>
+        &nbsp;·&nbsp;
+        <a href="https://mermaid.js.org/syntax/stateDiagram.html" target="_blank" style="color:var(--cyan);text-decoration:none;">State</a>
+        &nbsp;·&nbsp;
+        <a href="https://mermaid.js.org/syntax/mindmap.html" target="_blank" style="color:var(--cyan);text-decoration:none;">Mindmap</a>
+      </p>
+      <div class="tpl-h3">
+        <div class="card" style="text-align:center;">
+          <h3>🔀 Flowchart</h3>
+          <p style="font-size:.72rem;">Decision trees &amp; process flows</p>
+        </div>
+        <div class="card" style="text-align:center;">
+          <h3>📨 Sequence</h3>
+          <p style="font-size:.72rem;">Actor interactions over time</p>
+        </div>
+        <div class="card" style="text-align:center;">
+          <h3>🧱 Class</h3>
+          <p style="font-size:.72rem;">OOP structure &amp; relationships</p>
+        </div>
+        <div class="card" style="text-align:center;">
+          <h3>🔄 State</h3>
+          <p style="font-size:.72rem;">FSM transitions &amp; states</p>
+        </div>
+        <div class="card" style="text-align:center;">
+          <h3>🧠 Mindmap</h3>
+          <p style="font-size:.72rem;">Hierarchical topic mapping</p>
+        </div>
+      </div>
+      <span class="down-hint">↓ start deep dive</span>
+    </section>
+
+    <!-- flowchart -->
+    <section>
+      <h2>Flowchart</h2>
+      <div class="tpl-h2" style="height:430px;">
+        <div class="panel mermaid-wrap">
+          <div class="mermaid">
+flowchart TD
+    A[Developer] --> B{Which AI tool?}
+    B -->|Cloud IDE| C[GitHub Copilot]
+    B -->|Local / Offline| D[Ollama + Continue]
+    C --> E[Inline suggestion]
+    D --> E
+    E --> F{Accept?}
+    F -->|Tab - accept| G[Ship it!]
+    F -->|Reject| A
+          </div>
+        </div>
+        <div class="panel mermaid-info">
+          <h3>Flowchart syntax &nbsp;<a href="https://mermaid.js.org/syntax/flowchart.html" target="_blank" style="font-size:.65em;color:var(--cyan);text-decoration:none;font-weight:normal;">docs ↗</a></h3>
+          <ul>
+            <li><code>flowchart TD</code> — top-down direction (<code>LR</code> for left-right)</li>
+            <li><code>A[text]</code> — rectangle node</li>
+            <li><code>B{text}</code> — diamond decision</li>
+            <li><code>C([text])</code> — stadium / pill shape</li>
+            <li><code>A --&gt; B</code> — arrow; <code>A --&gt;|label| B</code> — labelled</li>
+            <li><code>A --- B</code> — line without arrowhead</li>
+            <li>Subgraphs: <code>subgraph Name … end</code></li>
+          </ul>
+          <div class="mermaid-src">flowchart TD
+    A[Developer] --> B{Which AI tool?}
+    B -->|Cloud IDE| C[GitHub Copilot]
+    B -->|Local / Offline| D[Ollama + Continue]
+    C --> E[Inline suggestion]
+    D --> E
+    E --> F{Accept?}
+    F -->|Tab - accept| G[Ship it!]
+    F -->|Reject| A</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- sequence -->
+    <section>
+      <h2>Sequence Diagram</h2>
+      <div class="tpl-h2" style="height:430px;">
+        <div class="panel mermaid-wrap">
+          <div class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Dev as Developer
+    participant IDE as VS Code
+    participant CP as Copilot
+    participant LLM as LLM Backend
+    Dev->>IDE: Type code / prompt
+    IDE->>+CP: Send context window
+    CP->>+LLM: Tokenised prompt
+    LLM-->>-CP: Completion tokens
+    CP-->>-IDE: Inline suggestion
+    IDE-->>Dev: Display ghost text
+    Dev->>IDE: Tab - accept
+          </div>
+        </div>
+        <div class="panel mermaid-info">
+          <h3>Sequence syntax &nbsp;<a href="https://mermaid.js.org/syntax/sequenceDiagram.html" target="_blank" style="font-size:.65em;color:var(--cyan);text-decoration:none;font-weight:normal;">docs ↗</a></h3>
+          <ul>
+            <li><code>actor Name as Label</code> — person icon</li>
+            <li><code>participant Name</code> — box actor</li>
+            <li><code>A-&gt;&gt;B: msg</code> — solid arrow</li>
+            <li><code>A--&gt;&gt;B: msg</code> — dashed return</li>
+            <li><code>activate / deactivate</code> — or use <code>+/-</code> shorthand</li>
+            <li><code>autonumber</code> — adds step numbers</li>
+            <li><code>loop / alt / opt / par</code> — control frames</li>
+          </ul>
+          <div class="mermaid-src">sequenceDiagram
+    autonumber
+    actor Dev as Developer
+    participant IDE as VS Code
+    participant CP as Copilot
+    participant LLM as LLM Backend
+    Dev->>IDE: Type code / prompt
+    IDE->>+CP: Send context window
+    CP->>+LLM: Tokenised prompt
+    LLM-->>-CP: Completion tokens
+    CP-->>-IDE: Inline suggestion
+    IDE-->>Dev: Display ghost text
+    Dev->>IDE: Tab - accept</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- class -->
+    <section>
+      <h2>Class Diagram</h2>
+      <div class="tpl-h2" style="height:430px;">
+        <div class="panel mermaid-wrap">
+          <div class="mermaid">
+classDiagram
+    class AIAgent {
+        +String name
+        +LLM model
+        +think(prompt) Response
+        +act(tool) Result
+    }
+    class LLM {
+        +String provider
+        +int contextWindow
+        +complete(prompt) String
+    }
+    class Tool {
+        &lt;&lt;interface&gt;&gt;
+        +execute(input) Output
+    }
+    class CopilotAgent {
+        +String repoContext
+        +suggestCode() String
+    }
+    AIAgent --> LLM : uses
+    AIAgent --> Tool : invokes
+    CopilotAgent --|> AIAgent : extends
+          </div>
+        </div>
+        <div class="panel mermaid-info">
+          <h3>Class syntax &nbsp;<a href="https://mermaid.js.org/syntax/classDiagram.html" target="_blank" style="font-size:.65em;color:var(--cyan);text-decoration:none;font-weight:normal;">docs ↗</a></h3>
+          <ul>
+            <li><code>class Name { … }</code> — define class with members</li>
+            <li><code>+</code> public · <code>-</code> private · <code>#</code> protected</li>
+            <li><code>&lt;&lt;interface&gt;&gt;</code> — stereotype annotation</li>
+            <li><code>A --&gt; B : label</code> — association</li>
+            <li><code>A --|&gt; B</code> — inheritance</li>
+            <li><code>A --o B</code> — aggregation</li>
+            <li><code>A --* B</code> — composition</li>
+          </ul>
+          <div class="mermaid-src">classDiagram
+    class AIAgent {
+        +String name
+        +think(prompt) Response
+        +act(tool) Result
+    }
+    class LLM {
+        +String provider
+        +complete(prompt) String
+    }
+    class Tool {
+        &lt;&lt;interface&gt;&gt;
+        +execute(input) Output
+    }
+    class CopilotAgent {
+        +suggestCode() String
+    }
+    AIAgent --> LLM : uses
+    AIAgent --> Tool : invokes
+    CopilotAgent --|> AIAgent : extends</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- state -->
+    <section>
+      <h2>State Diagram</h2>
+      <div class="tpl-h2" style="height:430px;">
+        <div class="panel mermaid-wrap">
+          <div class="mermaid">
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Thinking : user prompt received
+    state Thinking {
+        [*] --> RetrieveContext
+        RetrieveContext --> GenerateTokens
+        GenerateTokens --> [*]
+    }
+    Thinking --> Acting : tool call needed
+    Acting --> Thinking : tool result returned
+    Thinking --> Responding : final answer ready
+    Responding --> Idle : response delivered
+    Responding --> [*] : session ended
+          </div>
+        </div>
+        <div class="panel mermaid-info">
+          <h3>State syntax &nbsp;<a href="https://mermaid.js.org/syntax/stateDiagram.html" target="_blank" style="font-size:.65em;color:var(--cyan);text-decoration:none;font-weight:normal;">docs ↗</a></h3>
+          <ul>
+            <li><code>stateDiagram-v2</code> — use v2 for nested states</li>
+            <li><code>[*]</code> — start or end pseudo-state</li>
+            <li><code>A --&gt; B : label</code> — transition with trigger</li>
+            <li><code>state Name { … }</code> — composite / nested state</li>
+            <li><code>state fork_state &lt;&lt;fork&gt;&gt;</code> — fork / join</li>
+            <li><code>note right of A : text</code> — inline note</li>
+          </ul>
+          <div class="mermaid-src">stateDiagram-v2
+    [*] --> Idle
+    Idle --> Thinking : user prompt received
+    state Thinking {
+        [*] --> RetrieveContext
+        RetrieveContext --> GenerateTokens
+        GenerateTokens --> [*]
+    }
+    Thinking --> Acting : tool call needed
+    Acting --> Thinking : tool result returned
+    Thinking --> Responding : final answer ready
+    Responding --> Idle : response delivered
+    Responding --> [*] : session ended</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- mindmap -->
+    <section>
+      <h2>Mindmap</h2>
+      <div class="tpl-h2" style="height:430px;">
+        <div class="panel mermaid-wrap">
+          <div class="mermaid">
+mindmap
+  root((AI Dev))
+    IDE Tools
+      GitHub Copilot
+      Continue.dev
+      Cursor
+    Local Models
+      Ollama
+      LM Studio
+      llama.cpp
+    Prompt Patterns
+      RTCF
+      Chain of Thought
+      ReAct
+    Infrastructure
+      Azure OpenAI
+      vLLM
+      Langfuse
+          </div>
+        </div>
+        <div class="panel mermaid-info">
+          <h3>Mindmap syntax &nbsp;<a href="https://mermaid.js.org/syntax/mindmap.html" target="_blank" style="font-size:.65em;color:var(--cyan);text-decoration:none;font-weight:normal;">docs ↗</a></h3>
+          <ul>
+            <li>Indentation defines hierarchy — no explicit arrows</li>
+            <li><code>root((text))</code> — circle root node</li>
+            <li><code>(text)</code> — rounded rectangle</li>
+            <li><code>[text]</code> — rectangle</li>
+            <li><code>)text(</code> — cloud shape</li>
+            <li><code>{{text}}</code> — hexagon</li>
+            <li>Emoji &amp; markdown bold/italic work inside node labels</li>
+          </ul>
+          <div class="mermaid-src">mindmap
+  root((AI Dev))
+    IDE Tools
+      GitHub Copilot
+      Continue.dev
+      Cursor
+    Local Models
+      Ollama / LM Studio
+      llama.cpp
+    Prompt Patterns
+      RTCF / CoT / ReAct
+    Infrastructure
+      Azure OpenAI
+      vLLM / Langfuse</div>
+        </div>
+      </div>
+    </section>
+
+  </section><!-- /mermaid group -->
+
+  <!-- ── SLIDE 7 — PICTURE ONLY ──────────────────────────── -->
   <section
     data-background-image="images/slide-bg-earth.jpg"
     data-background-size="cover"
     data-background-position="center">
   </section>
 
-  <!-- ── SLIDE 7 — IMAGE COPYRIGHT ────────────────────────── -->
+
+  <!-- ── SLIDE 8 — IMAGE COPYRIGHT ────────────────────────── -->
   <section>
     <h2>Image Credits</h2>
     <div style="
@@ -633,6 +1128,58 @@
       <a href="https://unsplash.com/license" style="color:var(--cyan);text-decoration:none;" target="_blank">Unsplash</a>
       under the same free-use licence.
     </p>
+  </section>
+
+  <!-- ── SLIDE 9 — CLOSING / THANK YOU ────────────────────── -->
+  <section style="text-align:center;">
+    <span class="kicker">Thank you for your attention</span>
+    <h2 style="margin-bottom:.4rem;">
+      Any <span style="color:var(--cyan)">Questions, Remarks, Suggestions?</span>
+    </h2>
+    <p style="opacity:.6;margin-bottom:1.8rem;">Scan to open the slides on your device</p>
+
+    <div style="
+      display:inline-flex;
+      gap:2.4rem;
+      align-items:center;
+      background:var(--glass);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:1.4rem 2rem;
+      backdrop-filter:blur(12px);
+    ">
+      <!-- QR code via qrserver.com — points to GitHub Pages -->
+      <div style="
+        background:#fff;
+        border-radius:10px;
+        padding:8px;
+        line-height:0;
+        flex-shrink:0;
+      ">
+        <img
+          data-qr-self data-qr-size="160x160"
+          src=""
+          alt="QR code — slides online"
+          width="160" height="160"
+          style="display:block;border-radius:6px;"
+        />
+      </div>
+
+      <div style="text-align:left;">
+        <div style="font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:.5rem;">Slides online</div>
+        <a data-href-self
+           href=""
+           target="_blank"
+           style="color:#e8f4ff;text-decoration:none;font-size:.82rem;word-break:break-all;">
+        </a>
+        <div style="margin-top:1rem;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:.5rem;">Source</div>
+        <a href="https://github.com/peterkir/lecture-template"
+           target="_blank"
+           style="color:#e8f4ff;text-decoration:none;font-size:.78rem;opacity:.75;">
+          github.com/peterkir/lecture-template
+        </a>
+      </div>
+    </div>
   </section>
 
 </template>
