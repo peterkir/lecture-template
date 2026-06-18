@@ -1,0 +1,34 @@
+version: 2
+
+updates:
+
+  # ── GitHub Actions ────────────────────────────────────────────────────────
+  # Keeps actions/checkout, actions/configure-pages, etc. up to date
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      semver-major: 28   # wait 28 days before opening a PR for major bumps
+      semver-minor: 7    # wait  7 days for minor bumps
+      semver-patch: 1    # open PR next day for patch/security fixes
+    labels:
+      - dependencies
+      - github-actions
+    commit-message:
+      prefix: "ci"
+
+  # ── npm (activate once a package.json is added) ───────────────────────────
+  # Uncomment or add a package.json to the repo root to enable npm tracking.
+  # - package-ecosystem: npm
+  #   directory: /
+  #   schedule:
+  #     interval: daily
+  #   cooldown:
+  #     semver-major: 28
+  #     semver-minor: 7
+  #     semver-patch: 1
+  #   labels:
+  #     - dependencies
+  #   commit-message:
+  #     prefix: "build"

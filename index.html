@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>AI-Assisted Development — Setup & Documentation</title>
+
+  <!-- reveal.js core -->
+  <link rel="stylesheet" href="vendor/reveal/dist/reset.css" />
+  <link rel="stylesheet" href="vendor/reveal/dist/reveal.css" />
+  <link rel="stylesheet" href="vendor/reveal/dist/theme/black.css" />
+  <link rel="stylesheet" href="vendor/reveal/plugin/highlight/monokai.css" />
+
+  <style>
+    /* ═══════════════════════════════════════════════════════
+       GLOBAL BACKGROUND — appears on every slide
+       ═══════════════════════════════════════════════════════ */
+    html, body {
+      background: #06091a !important;
+      color-scheme: dark;
+    }
+
+    .reveal-viewport {
+      background-color: #06091a;
+      background-image:
+        radial-gradient(ellipse 80% 55% at 12% 40%, rgba(0,212,255,.08) 0%, transparent 65%),
+        radial-gradient(ellipse 65% 55% at 88% 70%, rgba(120,40,220,.08) 0%, transparent 65%),
+        url("https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=1920&q=50&auto=format&fit=crop");
+      background-size: cover;
+      background-position: center;
+    }
+    body { background: transparent !important; }
+
+    /* ═══════════════════════════════════════════════════════
+       DESIGN TOKENS
+       ═══════════════════════════════════════════════════════ */
+    :root {
+      --cyan:   #00d4ff;
+      --violet: #7c3aed;
+      --glass:  rgba(8, 14, 36, 0.72);
+      --border: rgba(0, 212, 255, 0.18);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       TYPOGRAPHY
+       ═══════════════════════════════════════════════════════ */
+    .reveal h1 {
+      font-size: 2.5rem;
+      letter-spacing: -.02em;
+      text-shadow: 0 0 32px rgba(0,212,255,.55);
+    }
+    .reveal h2 {
+      font-size: 1.65rem;
+      color: #e8f4ff;
+      border-bottom: 2px solid var(--cyan);
+      padding-bottom: .35rem;
+      margin-bottom: .9rem;
+    }
+    .reveal h3 { font-size: 1rem; color: var(--cyan); margin-bottom: .5rem; }
+    .reveal p  { font-size: .82rem; opacity: .8; }
+    code { color: var(--cyan); font-size: .88em; }
+    kbd  {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 4px;
+      padding: .1em .42em;
+      font-size: .82em;
+    }
+    .kicker {
+      display: block;
+      font-size: .68rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: .6rem;
+    }
+    .tag {
+      display: inline-block;
+      background: var(--violet);
+      color: #fff;
+      font-size: .58em;
+      padding: .15em .65em;
+      border-radius: 999px;
+      vertical-align: middle;
+      margin-left: .5em;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       GLASS PANEL — shared cell component
+       ═══════════════════════════════════════════════════════ */
+    .panel {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.3rem;
+      backdrop-filter: blur(12px);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .panel img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       BULLET LIST STYLE
+       ═══════════════════════════════════════════════════════ */
+    .reveal ul {
+      list-style: none;
+      padding: 0; margin: 0;
+      text-align: left;
+    }
+    .reveal ul li {
+      font-size: .84rem;
+      line-height: 1.65;
+      margin-bottom: .42rem;
+      padding-left: 1.4em;
+      position: relative;
+    }
+    .reveal ul li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--cyan);
+    }
+    .reveal ul li ul li { font-size: .76rem; }
+
+    /* ═══════════════════════════════════════════════════════
+       TABLE STYLE
+       ═══════════════════════════════════════════════════════ */
+    .reveal table {
+      font-size: .84rem;
+      border-collapse: collapse;
+      width: 100%;
+    }
+    .reveal table th {
+      color: var(--cyan);
+      border-bottom: 2px solid var(--border);
+      padding: .35rem .6rem;
+      font-weight: 600;
+    }
+    .reveal table td {
+      padding: .3rem .6rem;
+      border-bottom: 1px solid rgba(0,212,255,.08);
+      opacity: .85;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       TEMPLATE: 2 HORIZONTAL COLUMNS
+       ═══════════════════════════════════════════════════════ */
+    .tpl-h2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.6rem;
+      align-items: stretch;
+      width: 100%;
+      height: 420px;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       TEMPLATE: 2 VERTICAL ROWS
+       ═══════════════════════════════════════════════════════ */
+    .tpl-v2 {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 1.2rem;
+      width: 100%;
+      height: 440px;
+    }
+    .tpl-v2 .panel { overflow: hidden; }
+    .tpl-v2 .panel img { height: 100%; max-height: 200px; }
+
+    /* ═══════════════════════════════════════════════════════
+       TEMPLATE: 3 HORIZONTAL COLUMNS
+       ═══════════════════════════════════════════════════════ */
+    .tpl-h3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1.3rem;
+      align-items: start;
+      width: 100%;
+      margin-top: .3rem;
+    }
+    .tpl-h3 .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.2rem;
+      text-align: left;
+      backdrop-filter: blur(10px);
+    }
+    .tpl-h3 .card h3 { font-size: .9rem; }
+    .tpl-h3 .card ul li { font-size: .74rem; }
+
+    /* ═══════════════════════════════════════════════════════
+       DOWN-ARROW NAV HINT
+       ═══════════════════════════════════════════════════════ */
+    .down-hint {
+      position: absolute;
+      bottom: -2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: .5rem;
+      opacity: .38;
+      color: #fff;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       CODE BLOCK — language label + copy button
+       ═══════════════════════════════════════════════════════ */
+    .reveal pre {
+      position: relative;
+      border-radius: 8px;
+      overflow: visible !important;
+    }
+    /* language badge top-left */
+    .reveal pre[data-lang]::before {
+      content: attr(data-lang);
+      position: absolute;
+      top: -1.5em;
+      left: 0;
+      font-size: .58rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      opacity: .75;
+      font-family: monospace;
+    }
+    /* copy button top-right */
+    .reveal pre .copy-btn {
+      position: absolute;
+      top: .4rem;
+      right: .4rem;
+      background: rgba(0,212,255,.12);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--cyan);
+      font-size: .6rem;
+      padding: .18em .55em;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity .18s, background .18s;
+      font-family: inherit;
+    }
+    .reveal pre:hover .copy-btn {
+      opacity: 1;
+    }
+    .reveal pre .copy-btn:hover {
+      background: rgba(0,212,255,.28);
+    }
+    .reveal pre .copy-btn.copied {
+      color: #4ade80;
+      border-color: #4ade80;
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+<div class="reveal">
+  <!-- slides injected from <template> below -->
+  <div class="slides"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     reveal.js scripts
+     ════════════════════════════════════════════════════════ -->
+<script src="vendor/reveal/dist/reveal.js"></script>
+<script src="vendor/reveal/plugin/markdown/markdown.js"></script>
+<script src="vendor/reveal/plugin/highlight/highlight.js"></script>
+<script src="vendor/reveal/plugin/notes/notes.js"></script>
+
+<script>
+  // Wait for full DOM parse so <template id="slide-content"> is available
+  document.addEventListener('DOMContentLoaded', function () {
+    const tpl = document.getElementById('slide-content');
+    document.querySelector('.slides').appendChild(tpl.content.cloneNode(true));
+
+    Reveal.initialize({
+      hash: true,
+      history: true,
+      controls: true,
+      controlsTutorial: true,
+      progress: true,
+      center: true,
+      slideNumber: 'c/t',
+      transition: 'slide',
+      transitionSpeed: 'default',
+      backgroundTransition: 'fade',
+      plugins: [RevealMarkdown, RevealHighlight, RevealNotes],
+    });
+
+    // Add language label + copy button to every <pre> after slides are ready
+    Reveal.on('ready', () => addCodeEnhancements());
+    Reveal.on('slidechanged', () => addCodeEnhancements());
+
+    function addCodeEnhancements() {
+      document.querySelectorAll('.reveal pre').forEach(pre => {
+        // Language label from highlight.js class e.g. "language-bash"
+        if (!pre.dataset.lang) {
+          const code = pre.querySelector('code');
+          if (code) {
+            const match = [...code.classList].find(c => c.startsWith('language-'));
+            pre.dataset.lang = match ? match.replace('language-', '') : '';
+          }
+        }
+        // Copy button — inject once
+        if (!pre.querySelector('.copy-btn')) {
+          const btn = document.createElement('button');
+          btn.className = 'copy-btn';
+          btn.textContent = 'copy';
+          btn.addEventListener('click', () => {
+            const text = pre.querySelector('code')?.innerText ?? '';
+            navigator.clipboard.writeText(text).then(() => {
+              btn.textContent = 'copied!';
+              btn.classList.add('copied');
+              setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 1800);
+            });
+          });
+          pre.appendChild(btn);
+        }
+      });
+    }
+  });
+</script>
+
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE CONTENT — inert <template>, not rendered by browser
+     Edit only this section to update slides.
+     ════════════════════════════════════════════════════════ -->
+<template id="slide-content">
+
+  <!-- ── SLIDE 1 — TITLE ─────────────────────────────────── -->
+  <section>
+    <span class="kicker">author · date</span>
+    <h1>
+      <span style="color:var(--cyan)">Title</span>
+    </h1>
+    <p>subtitle</p>
+    <div style="
+      display:inline-block;
+      margin-top:1.8rem;
+      background:var(--glass);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:.6rem 1.1rem .55rem;
+      backdrop-filter:blur(10px);
+      text-align:left;
+    ">
+      <span style="display:block;font-size:.52rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:.45rem;">Navigation</span>
+      <div style="font-size:.6rem;opacity:.55;display:flex;flex-direction:column;gap:.28rem;white-space:nowrap;">
+        <div><kbd>→</kbd> <kbd>←</kbd> &nbsp;main topics</div>
+        <div><kbd>↓</kbd> <kbd>↑</kbd> &nbsp;deep dives</div>
+        <div><kbd>F</kbd> &nbsp;fullscreen</div>
+        <div><kbd>O</kbd> &nbsp;overview</div>
+        <div><kbd>G</kbd> &nbsp;+ slide number [ horiz. / vert. ] &nbsp;go to slide</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SLIDE GROUP 2 — markdown templates (vertical deep-dive) ─── -->
+  <section>
+
+    <!-- 2a: bullets + markdown table -->
+    <section data-markdown style="position:relative">
+      <textarea data-template>
+## template markdown slide
+
+- only markdown content here
+  - nested lists work too
+- `code monospaced` is supported
+- code blocks with syntax highlighting also work:
+  ```bash
+    ls -la
+  ```
+- Mind to use escape characters for special Markdown symbols like `*`, `_`, `#`, etc.
+- Mind to use html entities  for special characters like `&lt;`, `&gt;`, `&amp;`, etc.
+
+  | Column1      | Column2  | Column3  | Column4  |
+  | :---         | :---     | :---:    | ---:     |
+  | left-aligned | left-aligned | centered | right-aligned |
+  | Cell 2/1     | Cell 2/2     | Cell 2/2 | Cell 2/2      |
+  | Cell 3/2 | Cell 3/2 | Cell 3/3 | Cell 3/4 |
+
+      </textarea>
+      <span class="down-hint">↓ colspan / rowspan deep-dive below</span>
+    </section>
+
+    <!-- 2b: HTML table with colspan / rowspan -->
+    <section>
+      <h2>HTML Tables — <code>colspan</code> &amp; <code>rowspan</code></h2>
+
+      <div class="tpl-h2" style="height:390px;">
+
+        <!-- LEFT: live example table -->
+        <div class="panel" style="justify-content:flex-start;padding-top:1rem;">
+          <h3 style="margin-bottom:.7rem;">Live example</h3>
+          <table style="width:100%;font-size:.78rem;border-collapse:collapse;text-align:center;">
+            <thead>
+              <tr>
+                <th colspan="2" style="background:rgba(0,212,255,.12);color:var(--cyan);border:1px solid var(--border);padding:.35rem .5rem;">Group A <small style="opacity:.5">(colspan=2)</small></th>
+                <th style="background:rgba(120,40,220,.14);color:#c4a0ff;border:1px solid var(--border);padding:.35rem .5rem;">Group B</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="border:1px solid var(--border);padding:.3rem .5rem;">A1</td>
+                <td rowspan="2" style="border:1px solid var(--border);padding:.3rem .5rem;background:rgba(0,212,255,.07);color:var(--cyan);">A2<br><small style="opacity:.5">(rowspan=2)</small></td>
+                <td style="border:1px solid var(--border);padding:.3rem .5rem;">B1</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid var(--border);padding:.3rem .5rem;">A3</td>
+                <td style="border:1px solid var(--border);padding:.3rem .5rem;">B2</td>
+              </tr>
+              <tr>
+                <td colspan="3" style="border:1px solid var(--border);padding:.3rem .5rem;opacity:.45;font-size:.72rem;text-align:center;">Footer spanning all 3 columns (colspan=3)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- RIGHT: explanation bullets -->
+        <div class="panel">
+          <h3>How it works</h3>
+          <ul>
+            <li><code>colspan="N"</code> — cell stretches across <em>N</em> horizontal columns</li>
+            <li><code>rowspan="N"</code> — cell stretches down <em>N</em> vertical rows</li>
+            <li>Skip the cells that the spanned cell "consumes" — omit them from the row</li>
+            <li>Only works in raw <code>&lt;table&gt;</code> HTML — Markdown pipe-tables do <strong>not</strong> support spans</li>
+            <li>Can be used inside a <code>data-template</code> textarea alongside Markdown headings &amp; lists</li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+  </section><!-- /group 2 -->
+
+  <!-- ── SLIDE GROUP 3 — horizontal 2-col (image|bullets & bullets|image) ── -->
+  <section>
+
+    <!-- 3a: image left, bullets right -->
+    <section style="position:relative">
+      <h2>Setting Up GitHub Copilot <span class="tag">IDE</span></h2>
+      <div class="tpl-h2">
+        <div class="panel">
+          <img src="https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?w=800&q=65&auto=format&fit=crop"
+               alt="Developer at keyboard" />
+        </div>
+        <div class="panel">
+          <ul>
+            <li>Install the <strong>GitHub Copilot</strong> extension in VS Code</li>
+            <li>Sign in with your GitHub account (Copilot licence required)</li>
+            <li>Enable <em>inline suggestions</em> and the <em>chat panel</em></li>
+            <li>Configure <code>github.copilot.enable</code> per language</li>
+            <li><kbd>Tab</kbd> accept · <kbd>Alt+]</kbd> cycle suggestions</li>
+            <li>Add <code>.github/copilot-instructions.md</code> for repo context</li>
+            <li>Use <code>@workspace</code> agent for codebase-wide questions</li>
+          </ul>
+        </div>
+      </div>
+      <span class="down-hint">↓ vice-versa layout below</span>
+    </section>
+
+    <!-- 3b: bullets left, image right -->
+    <section>
+      <h2>Local LLMs with Ollama <span class="tag">Local</span></h2>
+      <div class="tpl-h2">
+        <div class="panel">
+          <ul>
+            <li>Install <strong>Ollama</strong> — zero-config local inference server</li>
+            <li><code>ollama run llama3.2</code> — pull and run in one command</li>
+            <li>Exposes OpenAI-compatible API at <code>localhost:11434</code></li>
+            <li>Point VS Code Continue / Open WebUI to that endpoint</li>
+            <li>Use quantised models (Q4_K_M) for low VRAM footprint</li>
+            <li>Custom <em>Modelfiles</em> bake system prompts into the model</li>
+            <li>Works fully offline — code stays on-device</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <img src="https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=65&auto=format&fit=crop"
+               alt="AI chat interface" />
+        </div>
+      </div>
+    </section>
+
+  </section><!-- /group 3 -->
+
+  <!-- ── SLIDE GROUP 4 — vertical 2-row (image/bullets & bullets/image) ── -->
+  <section>
+
+    <!-- 4a: image top, bullets bottom -->
+    <section style="position:relative">
+      <h2>Prompt Engineering Patterns</h2>
+      <div class="tpl-v2">
+        <div class="panel">
+          <img src="https://images.unsplash.com/photo-1633356122102-3fe601e05bd2?w=1200&q=65&auto=format&fit=crop"
+               alt="Code and AI" style="object-position:center 35%" />
+        </div>
+        <div class="panel">
+          <ul>
+            <li><strong style="color:var(--cyan)">RTCF</strong> — Role · Task · Context · Format meta-prompt</li>
+            <li>Few-shot examples outperform zero-shot for structured output</li>
+            <li>Chain-of-thought unlocks complex multi-step reasoning</li>
+            <li>ReAct (Reason + Act) pattern drives tool-use agents</li>
+          </ul>
+        </div>
+      </div>
+      <span class="down-hint">↓ vice-versa layout below</span>
+    </section>
+
+    <!-- 4b: bullets top, image bottom -->
+    <section>
+      <h2>Advanced Prompting Techniques</h2>
+      <div class="tpl-v2">
+        <div class="panel">
+          <ul>
+            <li><strong style="color:var(--cyan)">Self-consistency</strong> — sample N times, majority-vote the answer</li>
+            <li><strong style="color:var(--cyan)">Tree of Thoughts</strong> — explore branches, prune dead ends</li>
+            <li>Structured output via JSON schema, Zod or Pydantic</li>
+            <li>Guard-rail with system prompts &amp; output parsers</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <img src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=1200&q=65&auto=format&fit=crop"
+               alt="Neural network" style="object-position:center 50%" />
+        </div>
+      </div>
+    </section>
+
+  </section><!-- /group 4 -->
+
+  <!-- ── SLIDE 5 — 3 HORIZONTAL COLUMNS ─────────────────── -->
+  <section>
+    <h2>AI Toolchain at a Glance</h2>
+    <div class="tpl-h3">
+      <div class="card">
+        <h3>🤖 Agents</h3>
+        <ul>
+          <li>GitHub Copilot Agent</li>
+          <li>LangChain / LangGraph</li>
+          <li>AutoGen / Magentic-One</li>
+          <li>CrewAI</li>
+          <li>Semantic Kernel</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>📦 Models</h3>
+        <ul>
+          <li>GPT-4o / GPT-4.1</li>
+          <li>Claude 3.7 Sonnet</li>
+          <li>Gemini 2.5 Pro</li>
+          <li>Llama 3.3 (local)</li>
+          <li>Phi-4 / Mistral (local)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🔧 Infrastructure</h3>
+        <ul>
+          <li>Ollama / vLLM / llama.cpp</li>
+          <li>Azure OpenAI Service</li>
+          <li>Chroma / pgvector (RAG)</li>
+          <li>Qdrant / Weaviate</li>
+          <li>OpenTelemetry + Langfuse</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SLIDE 6 — PICTURE ONLY ──────────────────────────── -->
+  <section
+    data-background-image="images/slide-bg-earth.jpg"
+    data-background-size="cover"
+    data-background-position="center">
+  </section>
+
+  <!-- ── SLIDE 7 — IMAGE COPYRIGHT ────────────────────────── -->
+  <section>
+    <h2>Image Credits</h2>
+    <div style="
+      background:var(--glass);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:1.4rem 1.8rem;
+      backdrop-filter:blur(12px);
+      text-align:left;
+      max-width:780px;
+      margin:0 auto;
+    ">
+      <h3 style="margin-bottom:.8rem;">Slide background — Earth at night from space</h3>
+      <ul>
+        <li>
+          <strong>Source:</strong>
+          <a href="https://unsplash.com/photos/1451187580459-43490279c0fa"
+             style="color:var(--cyan);text-decoration:none;"
+             target="_blank">
+            unsplash.com/photos/1451187580459-43490279c0fa
+          </a>
+        </li>
+        <li>
+          <strong>Photographer:</strong>
+          see Unsplash page above
+          <span class="tag" style="background:rgba(255,180,0,.25);color:#fbbf24;">verify before publishing</span>
+        </li>
+        <li>
+          <strong>Licence:</strong>
+          <a href="https://unsplash.com/license"
+             style="color:var(--cyan);text-decoration:none;"
+             target="_blank">
+            Unsplash Licence
+          </a>
+          — free for commercial &amp; non-commercial use, no attribution required by licence
+          but credit is appreciated
+        </li>
+        <li>
+          <strong>Local copy:</strong> <code>images/slide-bg-earth.jpg</code>
+        </li>
+      </ul>
+    </div>
+    <p style="font-size:.6rem;opacity:.35;margin-top:1.2rem;">
+      All other images on slides 3 – 4 are also sourced from
+      <a href="https://unsplash.com/license" style="color:var(--cyan);text-decoration:none;" target="_blank">Unsplash</a>
+      under the same free-use licence.
+    </p>
+  </section>
+
+</template>
+
+</body>
+</html>
