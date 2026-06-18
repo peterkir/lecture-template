@@ -312,6 +312,32 @@
       border-color: #4ade80;
       opacity: 1;
     }
+
+    /* ═══════════════════════════════════════════════════════
+       SLIDE FOOTER — git sha + date
+       ═══════════════════════════════════════════════════════ */
+    #slide-footer {
+      position: fixed;
+      bottom: .55rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: .64rem;
+      letter-spacing: .08em;
+      color: rgba(255,255,255,.22);
+      font-family: monospace;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: .45em;
+    }
+    #slide-footer img {
+      height: 2em;
+      width: auto;
+      opacity: .9;
+      vertical-align: middle;
+    }
   </style>
 </head>
 
@@ -319,6 +345,11 @@
 <div class="reveal">
   <!-- slides injected from <template> below -->
   <div class="slides"></div>
+</div>
+<div id="slide-footer">
+  <img src="images/klib-logo.png" alt="" aria-hidden="true" />
+  <span id="slide-footer-author">Peter Kirschner</span>
+  <span id="slide-footer-version">&#8203;</span>
 </div>
 
 <!-- ════════════════════════════════════════════════════════
@@ -335,6 +366,27 @@
   document.addEventListener('DOMContentLoaded', function () {
     const tpl = document.getElementById('slide-content');
     document.querySelector('.slides').appendChild(tpl.content.cloneNode(true));
+
+    // ── Version footer (git sha + date from version.json) ─────────────────
+    (function loadFooter() {
+      const ver = document.getElementById('slide-footer-version');
+      if (!ver) return;
+
+      // Immediate fallback: today's date (always valid)
+      const now = new Date();
+      const todayStr = now.getFullYear().toString()
+        + String(now.getMonth() + 1).padStart(2, '0')
+        + String(now.getDate()).padStart(2, '0');
+      ver.textContent = todayStr;
+
+      // Upgrade with git SHA+date when version.json is available
+      fetch('version.json')
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null)
+        .then(v => {
+          if (v && v.sha) ver.textContent = `rev\u00a0${v.sha}\u2002·\u2002${v.date}`;
+        });
+    })();
 
     // ── Resolve self-referencing URLs to the current page ──────────────────
     (async function resolvePageUrl() {
